@@ -1,9 +1,10 @@
 <p align="center"><img src="assets/hero.png" alt="petsc-bspline-compressible: 3D channel partitioned into DMDA subdomains with x, y and z line communicators and a cubic B-spline basis" width="100%"></p>
 
 <p align="center">
+  <a href="https://github.com/bay-yearick-lab/petsc-bspline-compressible/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/bay-yearick-lab/petsc-bspline-compressible/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0F9D8A.svg"></a>
   <img alt="Fortran 2003" src="https://img.shields.io/badge/Fortran-2003-3D5A80.svg">
-  <img alt="PETSc 3.10" src="https://img.shields.io/badge/PETSc-3.10-1B2A41.svg">
+  <img alt="PETSc 3.10+" src="https://img.shields.io/badge/PETSc-3.10%2B-1B2A41.svg">
   <img alt="MPI" src="https://img.shields.io/badge/MPI-parallel-F2A541.svg">
 </p>
 
@@ -17,9 +18,10 @@ B-splines and distributed over MPI with PETSc DMDA.
 
 - **Matrix-free 3D operators from 1D sparse factors.** Every 3D Galerkin
   operator is a Kronecker product of 1D sparse AIJ matrices and is applied
-  line by line with `MatMult`. On the 80 x 120 x 80 channel (711,480 unknowns)
-  the mass operator is stored as **1,906 nonzeros (38 kB)**; the assembled 3D
-  matrix would hold **241 million nonzeros (4.8 GB)**.
+  line by line with `MatMult`. On the 80 x 120 x 80 channel (a 77 x 120 x 77
+  coefficient grid, 711,480 unknowns per field) the mass operator is stored
+  as **1,906 nonzeros (38 kB)**; the assembled 3D matrix would hold
+  **241 million nonzeros (4.8 GB)**.
 - **Directional mass inversion with PETSc and FFTW.** The tensor-product mass
   matrix is inverted one direction at a time: parallel FFTW transforms
   (`MatCreateFFT`, `MATFFTW`) diagonalize the circulant periodic matrices in x
@@ -168,14 +170,18 @@ matrix, and prints the max-norm error against the exact result.
 | `rk` | RK3 integration of an ODE with known solution |
 | `interpolate_1d`, `interpolate_3d` | evaluation of spline fields at arbitrary points |
 
-One command builds everything and runs the core checks on 4 MPI ranks:
+One command builds everything and runs six core checks (`linearsolve_x`,
+`linearsolve_y`, `linearsolve_z`, `nonlinear_sum_BBB`, `divergence`,
+`viscous`) on 4 MPI ranks:
 
 ```bash
 PETSC_DIR=/path/to/petsc PETSC_ARCH=linux-gnu-complex-opt scripts/verify.sh
 ```
 
-Each check prints `test: <name>` followed by its max-norm error. The same
-checks are registered with CTest (`ctest --test-dir build`).
+Each check prints `test: <name>` followed by its max-norm error. The same six
+checks are registered with CTest (`ctest --test-dir build`) and run in CI on
+every push and pull request. Any other check in the table runs on its own with
+`mpirun -n 4 ./build/bin/test_operators -test <name>`.
 
 ## Layout
 
@@ -199,12 +205,21 @@ Requirements:
 
 - gfortran (GCC 7 or newer) and an MPI implementation (MPICH or Open MPI)
 - CMake 3.13 or newer, pkg-config
-- PETSc 3.10.x configured with complex scalars, FFTW, SuperLU_DIST and
-  METIS/ParMETIS
+- PETSc 3.10 or newer (CMake checks for `PETSc>=3.10`) configured with
+  complex scalars, FFTW, SuperLU_DIST and METIS/ParMETIS
 
-`scripts/install_petsc.sh` builds that PETSc configuration (downloading FFTW,
-SuperLU_DIST, METIS and ParMETIS, or using existing installs from
-`SUPERLU_DIST_ROOT` / `PARMETIS_ROOT`):
+The quickest route is the conda-forge environment in `environment.yml`
+(PETSc 3.15.1 with complex scalars, FFTW and Open MPI), which is what CI
+builds and tests against:
+
+```bash
+micromamba create -f environment.yml && micromamba activate petsc
+PETSC_DIR=$CONDA_PREFIX scripts/verify.sh
+```
+
+`scripts/install_petsc.sh` builds the full configuration from source as
+PETSc 3.10.2 (downloading FFTW, SuperLU_DIST, METIS and ParMETIS, or using
+existing installs from `SUPERLU_DIST_ROOT` / `PARMETIS_ROOT`):
 
 ```bash
 MPICC=mpicc MPIF90=mpif90 scripts/install_petsc.sh $HOME/opt/petsc opt
