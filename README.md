@@ -10,8 +10,6 @@
 
 # petsc-bspline-compressible
 
-*Research code developed at UIUC/NCSA, 2014–2019; released 2026.*
-
 Parallel Fortran + PETSc solver for the 3D compressible Navier-Stokes
 equations, discretized with a Galerkin (finite element) method on cubic
 B-splines and distributed over MPI with PETSc DMDA.
